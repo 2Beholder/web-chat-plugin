@@ -1,10 +1,6 @@
 <template>
   <div class="popup">
-    <el-form
-      :label-position="labelPosition"
-      label-width="auto"
-      :model="modelConfig"
-    >
+    <el-form :label-position="labelPosition" label-width="auto" :model="modelConfig">
       <el-form-item label="模型名称" :label-position="itemLabelPosition">
         <el-input v-model="modelConfig.model" />
       </el-form-item>
@@ -27,15 +23,13 @@ import { onMounted, reactive, ref } from "vue";
 
 import type { FormItemProps, FormProps } from "element-plus";
 
+import { storage } from "wxt/utils/storage";
+
+import type { ModelConfig } from "@/types";
+
 const labelPosition = ref<FormProps["labelPosition"]>("left");
 const itemLabelPosition = ref<FormItemProps["labelPosition"]>("");
-const STORAGE_KEY = "web-chat-plugin:model-config";
 
-type ModelConfig = {
-  model: string;
-  url: string;
-  apiKey: string;
-};
 const modelConfig = reactive<ModelConfig>({
   model: "",
   url: "",
@@ -43,22 +37,27 @@ const modelConfig = reactive<ModelConfig>({
 });
 
 // Rehydrate saved settings when the popup opens.
-const loadStoredConfig = () => {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    return;
-  }
-  try {
-    const parsed = JSON.parse(raw) as Partial<ModelConfig>;
-    Object.assign(modelConfig, parsed);
-    console.log("模型配置加载成功");
-  } catch (error) {
-    console.error("模型配置反序列化失败", error);
+const loadStoredConfig = async () => {
+  const settings = await storage.getItem<{
+    url?: string;
+    apiKey?: string;
+    model?: string;
+  }>("local:settings");
+  if (settings) {
+    modelConfig.model = settings.model || "";
+    modelConfig.url = settings.url || "";
+    modelConfig.apiKey = settings.apiKey || "";
   }
 };
 
-const persistModelConfig = () => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(modelConfig));
+const persistModelConfig = async () => {
+  if (modelConfig.model && modelConfig.url && modelConfig.apiKey) {
+    await storage.setItem("local:settings", {
+      model: modelConfig.model,
+      url: modelConfig.url,
+      apiKey: modelConfig.apiKey,
+    });
+  }
 };
 
 const closePopup = () => window.close();

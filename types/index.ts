@@ -23,3 +23,9 @@ export interface APIResponse {
   success?: boolean;
   data?: AIResponse;
 }
+
+export interface ModelConfig {
+  model?: string;
+  apiKey?: string;
+  url?: string;
+}
